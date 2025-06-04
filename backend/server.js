@@ -6,6 +6,7 @@ import authRoutes from './routes/auth.js';
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import contestRoutes from './routes/contest.js';
+import submissionRoutes from './routes/submission.js';
 
 // Load environment variables from .env file
 dotenv.config();
@@ -34,6 +35,7 @@ app.get('/', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/contests', contestRoutes);
+app.use('/api/submissions', submissionRoutes);
 
 // Start server
 app.listen(PORT, () => {
