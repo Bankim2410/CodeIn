@@ -9,7 +9,7 @@ import { protect, authorize } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
-router.post('/create', protect, authorize('organizer'), createContest);
+router.post('/create', createContest);
 router.post('/:contestId/problems', protect, authorize('organizer'), addProblem);
 
 router.get('/', protect, getAllContests);

@@ -3,14 +3,15 @@ import { Problem } from '../models/Problem.js';
 
 export const createContest = async (req, res) => {
   try {
-    const { title, description, startTime, endTime } = req.body;
+    const { title, description, startTime, endTime, organizer } = req.body;
     const contest = await Contest.create({
       title,
       description,
       startTime,
       endTime,
-      organizer: req.user.id,
+      organizer,// Assuming req.user is populated by auth middleware
     });
+    console.log('Contest created:', contest);
     res.status(201).json(contest);
   } catch (err) {
     res.status(500).json({ message: 'Failed to create contest' });
