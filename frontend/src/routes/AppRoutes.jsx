@@ -3,7 +3,9 @@ import Login from "../pages/Login";
 import Home from "../pages/Home";
 import Signup from "../pages/Signup";
 import Dashboard from "../pages/Dashboard";
-import Contest from "../pages/Contest";
+import Contest from "../pages/CreateContest";
+import AddProblem from "@/pages/AddProblem";
+import ContestPage from "@/pages/ContestPage";
 
 export default function AppRoutes() {
   return (
@@ -13,7 +15,9 @@ export default function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/contest" element={<Contest />}/>
+        <Route path="/creat-contest" element={<Contest />}/>
+        <Route path="/add-problem/:contestId" element={<AddProblem />} />
+        <Route path="/contest" element={<ContestPage />} />
       </Routes>
     </Router>
   );
