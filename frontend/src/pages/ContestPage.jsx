@@ -1,31 +1,103 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import Editor from '@monaco-editor/react';
+import { useParams } from "react-router-dom";
 
-const usr ={"_id":{"$oid":"684cebf255a1124d4c534da7"},"name":"Chittaranjan","email":"c@gmail.com","password":"$2b$10$tLlZUulPwZv.z8.l7Udy3uUsHC7E9YCzoMzKlorMnJ8e3S.kRK4U6","role":"participant","createdAt":{"$date":{"$numberLong":"1749871602766"}},"updatedAt":{"$date":{"$numberLong":"1749871602766"}},"__v":{"$numberInt":"0"}};
+const token = localStorage.getItem("token");
 
-const ContestPage = ({ contestId = "6847d6e024561ce8820badb9", user =usr}) => {
+const user = JSON.parse(
+  decodeURIComponent(
+    atob(localStorage.getItem("token").split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+      .split("")
+      .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+      .join("")
+  )
+);
+
+
+
+
+const ContestPage = () => {
+  const { contestid } = useParams();
+  console.log('Contest ID:', contestid);
   const [problems, setProblems] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [code, setCode] = useState('');
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState('python'); 
+  const [languageId, setLanguageId] = useState(71);
+
 
   const currentProblem = problems[currentIndex];
+    const languageMap = {
+      c: 50,         // C (GCC)
+      cpp: 54,       // C++ (G++)
+      python: 71,    // Python 3
+      java: 62,      // Java
+      javascript: 63 // Node.js
+    };
 
-  useEffect(() => {
+
+    useEffect(() => {
     const fetchProblems = async () => {
       try {
-        const res = await axios.get(`http://localhost:3000/api/contests/${contestId}/problems`);
-        setProblems(res.data);
-        console.log('Problems loaded:', res.data);
+        // Step 1: Fetch all problems for the contest
+        const res = await axios.get(`http://localhost:3000/api/contests/${contestid}/problems`);
+        const problemList = res.data;
+
+        // Step 2: Fetch accepted submissions for the user in this contest
+        const acceptedRes = await axios.get(`http://localhost:3000/api/contests/${contestid}/submissions/${user.id}`);
+        const acceptedMap = {}; // problemId -> { code, languageId }
+
+        acceptedRes.data.forEach(sub => {
+          acceptedMap[sub.problemId] = {
+            code: sub.code,
+            languageId: sub.languageId
+          };
+        });
+
+        // Step 3: Merge submission info into problem list
+        const enhancedProblems = problemList.map(problem => {
+          const accepted = acceptedMap[problem._id];
+          return {
+            ...problem,
+            isAccepted: !!accepted,
+            acceptedCode: accepted?.code || '',
+            acceptedLangId: accepted?.languageId || null
+          };
+        });
+
+        setProblems(enhancedProblems);
+        console.log('Problems loaded with accepted status:', enhancedProblems);
       } catch (err) {
-        console.error('Failed to load problems:', err);
+        console.error('Failed to load problems or submissions:', err);
       }
     };
 
     fetchProblems();
-  }, [contestId]);
+  }, [contestid]);
+
+  useEffect(() => {
+  if (problems.length > 0) {
+    const prob = problems[currentIndex];
+    if (prob.isAccepted) {
+      setCode(prob.acceptedCode); // auto-fill code if accepted
+
+      // Optional: auto-select language from previous accepted submission
+      if (prob.acceptedLangId) {
+        setLanguageId(prob.acceptedLangId);
+        const lang = Object.keys(languageMap).find(
+          k => languageMap[k] === prob.acceptedLangId
+        );
+        if (lang) setSelectedLanguage(lang);
+      }
+    } else {
+      setCode(''); // clean editor if not accepted
+    }
+  }
+}, [currentIndex, problems]);
+
 
   const handleSubmit = async () => {
     if (!currentProblem) return;
@@ -37,12 +109,12 @@ const ContestPage = ({ contestId = "6847d6e024561ce8820badb9", user =usr}) => {
       const res = await axios.post('http://localhost:3000/api/submit', {
         problemId: currentProblem._id,
         userCode: code,
-        languageId: currentProblem.languageId,
-        userId: user._id, // optionally pass for submission tracking
+        languageId: languageId, // ✅ from state
+        userId: user._id?.$oid || user._id || user.id, // ✅ string id
+        contestId: contestid
       });
 
       console.log('Submission response:', res.data);
-
       setResults(res.data.results);
     } catch (err) {
       console.error('Submission failed:', err);
@@ -51,6 +123,7 @@ const ContestPage = ({ contestId = "6847d6e024561ce8820badb9", user =usr}) => {
       setLoading(false);
     }
   };
+
 
   const nextProblem = () => {
     setResults(null);
@@ -63,6 +136,8 @@ const ContestPage = ({ contestId = "6847d6e024561ce8820badb9", user =usr}) => {
     setCode('');
     setCurrentIndex((prev) => Math.max(prev - 1, 0));
   };
+
+
 
   return (
     <div className="p-4 space-y-4">
@@ -82,10 +157,30 @@ const ContestPage = ({ contestId = "6847d6e024561ce8820badb9", user =usr}) => {
             <pre>Output: {currentProblem.sampleOutput}</pre>
           </div>
 
+          <div className="mb-2">
+            <label className="block mb-1 font-semibold">Select Language:</label>
+            <select
+              className="p-2 border rounded"
+              value={selectedLanguage}
+              onChange={(e) => {
+                const lang = e.target.value;
+                setSelectedLanguage(lang);
+                setLanguageId(languageMap[lang]);
+              }}
+            >
+              <option value="c">C</option>
+              <option value="cpp">C++</option>
+              <option value="python">Python</option>
+              <option value="java">Java</option>
+              <option value="javascript">JavaScript</option>
+            </select>
+          </div>
+
+
           <div className="bg-gray-100 p-2 rounded shadow">
             <Editor
               height="300px"
-              language="python"
+              language={selectedLanguage}
               value={code}
               onChange={(value) => setCode(value)}
               theme="vs-dark"
@@ -99,6 +194,18 @@ const ContestPage = ({ contestId = "6847d6e024561ce8820badb9", user =usr}) => {
           >
             {loading ? 'Submitting...' : 'Submit Code'}
           </button>
+
+          <h2 className="text-2xl font-semibold flex items-center">
+            {currentProblem.title}
+            {currentProblem.isAccepted && <span className="ml-2 text-green-600 text-lg">✅ Accepted</span>}
+          </h2>
+
+
+          {results && results.length > 0 && (
+            <div className={`p-3 rounded font-bold text-center ${results.every(r => r.passed) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+              {results.every(r => r.passed) ? "✅ All Sample Test Cases Passed - Accepted!" : "❌ Some Test Cases Failed - Not Accepted"}
+            </div>
+          )}
 
           {results && (
             <div className="mt-4 bg-green-50 p-3 rounded shadow">

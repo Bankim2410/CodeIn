@@ -15,9 +15,9 @@ export default function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/creat-contest" element={<Contest />}/>
+        <Route path="/create-contest" element={<Contest />}/>
         <Route path="/add-problem/:contestId" element={<AddProblem />} />
-        <Route path="/contest" element={<ContestPage />} />
+        <Route path="/contests/:contestid" element={<ContestPage />} />
       </Routes>
     </Router>
   );

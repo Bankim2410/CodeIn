@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Heading, Text } from "@/components/ui/typography";
+import ParticipantDashboard from "./ParticipantDashboard.jsx"; // Assuming this is in the same folder
 
 function VendorDashboard() {
   return (
@@ -32,31 +33,6 @@ function OrganizerDashboard() {
   );
 }
 
-function ParticipantOrgDashboard() {
-  return (
-    <Card className="p-6 space-y-4">
-      <Heading size="lg">Participant Organization Dashboard</Heading>
-      <Text>Track your participants and their progress.</Text>
-      <div className="flex gap-3">
-        <Button variant="default">Add Participant</Button>
-        <Button variant="outline">View Reports</Button>
-      </div>
-    </Card>
-  );
-}
-
-function ParticipantDashboard() {
-  return (
-    <Card className="p-6 space-y-4">
-      <Heading size="lg">Participant Dashboard</Heading>
-      <Text>View contests, submit solutions, and check your results.</Text>
-      <div className="flex gap-3">
-        <Button variant="default">View Contests</Button>
-        <Button variant="outline">My Submissions</Button>
-      </div>
-    </Card>
-  );
-}
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
@@ -73,6 +49,8 @@ export default function Dashboard() {
       console.error("Error parsing user data", err);
     }
   }
+
+  setLoading(false);
 }, []);
 
 
@@ -102,12 +80,6 @@ export default function Dashboard() {
       </div>
 
       <Tabs defaultValue={user.role} className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="vendor">Vendor</TabsTrigger>
-          <TabsTrigger value="organizer">Organizer</TabsTrigger>
-          <TabsTrigger value="participant_organization">Participant Org</TabsTrigger>
-          <TabsTrigger value="participant">Participant</TabsTrigger>
-        </TabsList>
 
         <TabsContent value="vendor">
           {user.role === "vendor" ? <VendorDashboard /> : <Text>You do not have access.</Text>}
