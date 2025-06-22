@@ -7,19 +7,15 @@ const token = localStorage.getItem("token");
 
 const user = JSON.parse(
   decodeURIComponent(
-    atob(localStorage.getItem("token").split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+    atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
       .split("")
       .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
       .join("")
   )
 );
 
-
-
-
 const ContestPage = () => {
   const { contestid } = useParams();
-  console.log('Contest ID:', contestid);
   const [problems, setProblems] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [code, setCode] = useState('');
@@ -27,28 +23,26 @@ const ContestPage = () => {
   const [loading, setLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState('python'); 
   const [languageId, setLanguageId] = useState(71);
-
+  const [message, setMessage] = useState("");
 
   const currentProblem = problems[currentIndex];
-    const languageMap = {
-      c: 50,         // C (GCC)
-      cpp: 54,       // C++ (G++)
-      python: 71,    // Python 3
-      java: 62,      // Java
-      javascript: 63 // Node.js
-    };
 
+  const languageMap = {
+    c: 50,
+    cpp: 54,
+    python: 71,
+    java: 62,
+    javascript: 63
+  };
 
-    useEffect(() => {
+  useEffect(() => {
     const fetchProblems = async () => {
       try {
-        // Step 1: Fetch all problems for the contest
         const res = await axios.get(`http://localhost:3000/api/contests/${contestid}/problems`);
         const problemList = res.data;
 
-        // Step 2: Fetch accepted submissions for the user in this contest
         const acceptedRes = await axios.get(`http://localhost:3000/api/contests/${contestid}/submissions/${user.id}`);
-        const acceptedMap = {}; // problemId -> { code, languageId }
+        const acceptedMap = {};
 
         acceptedRes.data.forEach(sub => {
           acceptedMap[sub.problemId] = {
@@ -57,7 +51,6 @@ const ContestPage = () => {
           };
         });
 
-        // Step 3: Merge submission info into problem list
         const enhancedProblems = problemList.map(problem => {
           const accepted = acceptedMap[problem._id];
           return {
@@ -69,7 +62,6 @@ const ContestPage = () => {
         });
 
         setProblems(enhancedProblems);
-        console.log('Problems loaded with accepted status:', enhancedProblems);
       } catch (err) {
         console.error('Failed to load problems or submissions:', err);
       }
@@ -79,25 +71,25 @@ const ContestPage = () => {
   }, [contestid]);
 
   useEffect(() => {
-  if (problems.length > 0) {
-    const prob = problems[currentIndex];
-    if (prob.isAccepted) {
-      setCode(prob.acceptedCode); // auto-fill code if accepted
+    if (problems.length > 0) {
+      const prob = problems[currentIndex];
+      const saved = localStorage.getItem(`submittedCode_${prob._id}`);
 
-      // Optional: auto-select language from previous accepted submission
-      if (prob.acceptedLangId) {
-        setLanguageId(prob.acceptedLangId);
-        const lang = Object.keys(languageMap).find(
-          k => languageMap[k] === prob.acceptedLangId
-        );
-        if (lang) setSelectedLanguage(lang);
+      if (prob.isAccepted) {
+        setCode(saved || prob.acceptedCode);
+
+        if (prob.acceptedLangId) {
+          setLanguageId(prob.acceptedLangId);
+          const lang = Object.keys(languageMap).find(
+            k => languageMap[k] === prob.acceptedLangId
+          );
+          if (lang) setSelectedLanguage(lang);
+        }
+      } else {
+        setCode(saved || '');
       }
-    } else {
-      setCode(''); // clean editor if not accepted
     }
-  }
-}, [currentIndex, problems]);
-
+  }, [currentIndex, problems]);
 
   const handleSubmit = async () => {
     if (!currentProblem) return;
@@ -109,13 +101,19 @@ const ContestPage = () => {
       const res = await axios.post('http://localhost:3000/api/submit', {
         problemId: currentProblem._id,
         userCode: code,
-        languageId: languageId, // ✅ from state
-        userId: user._id?.$oid || user._id || user.id, // ✅ string id
+        languageId,
+        userId: user._id?.$oid || user._id || user.id,
         contestId: contestid
       });
 
-      console.log('Submission response:', res.data);
       setResults(res.data.results);
+
+      if (res.data.verdict === 'Accepted') {
+        setMessage("✅ Code Submitted Successfully");
+        localStorage.setItem(`submittedCode_${currentProblem._id}`, code);
+      } else {
+        setMessage("❌ Submission Failed");
+      }
     } catch (err) {
       console.error('Submission failed:', err);
       alert('Error in submission');
@@ -124,20 +122,19 @@ const ContestPage = () => {
     }
   };
 
-
   const nextProblem = () => {
     setResults(null);
+    setMessage("");
     setCode('');
     setCurrentIndex((prev) => Math.min(prev + 1, problems.length - 1));
   };
 
   const prevProblem = () => {
     setResults(null);
+    setMessage("");
     setCode('');
     setCurrentIndex((prev) => Math.max(prev - 1, 0));
   };
-
-
 
   return (
     <div className="p-4 space-y-4">
@@ -176,7 +173,6 @@ const ContestPage = () => {
             </select>
           </div>
 
-
           <div className="bg-gray-100 p-2 rounded shadow">
             <Editor
               height="300px"
@@ -195,11 +191,16 @@ const ContestPage = () => {
             {loading ? 'Submitting...' : 'Submit Code'}
           </button>
 
-          <h2 className="text-2xl font-semibold flex items-center">
+          {message && (
+            <div className="mt-2 text-lg font-medium text-green-600">
+              {message}
+            </div>
+          )}
+
+          <h2 className="text-2xl font-semibold flex items-center mt-4">
             {currentProblem.title}
             {currentProblem.isAccepted && <span className="ml-2 text-green-600 text-lg">✅ Accepted</span>}
           </h2>
-
 
           {results && results.length > 0 && (
             <div className={`p-3 rounded font-bold text-center ${results.every(r => r.passed) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>

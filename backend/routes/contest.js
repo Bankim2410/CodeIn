@@ -8,6 +8,7 @@ import {
   getSubmissionsForContestByUser
 } from '../controllers/contestController.js';
 import { protect, authorize } from '../middlewares/authMiddleware.js';
+import { getContestLeaderboard } from '../controllers/leaderboardController.js';
 
 const router = express.Router();
 
@@ -21,6 +22,9 @@ router.post('/problems/create',createProblem);
 router.get('/all-contests', getAllContests);
 
 router.get('/:contestId/submissions/:userId', getSubmissionsForContestByUser);
+
+
+router.get('/:contestId/leaderboard', getContestLeaderboard);
 
 
 export default router;
