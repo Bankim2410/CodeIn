@@ -3,18 +3,18 @@ import axios from 'axios';
 import Editor from '@monaco-editor/react';
 import { useParams } from "react-router-dom";
 
-const token = localStorage.getItem("token");
-
-const user = JSON.parse(
-  decodeURIComponent(
-    atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
-      .split("")
-      .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-      .join("")
-  )
-);
 
 const ContestPage = () => {
+  const token = localStorage.getItem("token");
+
+  const user = JSON.parse(
+    decodeURIComponent(
+      atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+        .split("")
+        .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+        .join("")
+    )
+  );
   const { contestid } = useParams();
   const [problems, setProblems] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);

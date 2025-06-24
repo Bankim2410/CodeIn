@@ -11,6 +11,12 @@ const userSchema = new mongoose.Schema(
       default: 'participant',
       required: true,
     },
+    username: { type: String, unique: true, required: true },
+    status: {
+      type: String,
+      enum: ['not_requested', 'pending', 'approved', 'rejected', 'checking'],
+      default: 'not_requested',
+    },
   },
   { timestamps: true }
 );

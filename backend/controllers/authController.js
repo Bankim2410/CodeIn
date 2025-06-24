@@ -47,9 +47,9 @@ export const sendOtp = async (req, res) => {
 // -------------------- 🟢 Verify OTP + Register --------------------
 export const verifyOtpAndRegister = async (req, res) => {
   try {
-    const { name, email, password, confirmPassword, role, otp } = req.body;
+    const { name, username, email, password, confirmPassword, role, otp } = req.body;
     console.log(`Received OTP for ${email}: ${otp}`); // For dev only, remove in prod
-    if (!name || !email || !password || !confirmPassword || !role || !otp)
+    if (!name || !email || !password || !confirmPassword || !role || !otp || !username)
       return res.status(400).json({ message: 'All fields are required' });
 
     const storedOtp = await redis.get(`otp:${email}`);
@@ -60,7 +60,7 @@ export const verifyOtpAndRegister = async (req, res) => {
       return res.status(400).json({ message: 'Passwords do not match' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = await User.create({ name, email, password: hashedPassword, role });
+    const newUser = await User.create({ name, username, email, password: hashedPassword, role });
 
     await redis.del(`otp:${email}`); // delete OTP after use
 
@@ -72,7 +72,7 @@ export const verifyOtpAndRegister = async (req, res) => {
 
     res.status(201).json({
       token,
-      user: { id: newUser._id, name: newUser.name, role: newUser.role },
+      user: { id: newUser._id, username: newUser.username, name: newUser.name, role: newUser.role },
     });
   } catch (err) {
     console.error(err);
@@ -93,7 +93,7 @@ export const login = async (req, res) => {
       return res.status(400).json({ message: 'Invalid credentials' });
 
     const token = jwt.sign(
-      { id: user._id, role: user.role },
+      { id: user._id, role: user.role, username: user.username },
       process.env.JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -105,6 +105,7 @@ export const login = async (req, res) => {
         id: user._id,
         name: user.name,
         role: user.role,
+        username: user.username,
       },
     });
 

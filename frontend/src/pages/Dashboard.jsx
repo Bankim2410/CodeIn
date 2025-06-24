@@ -4,99 +4,81 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Heading, Text } from "@/components/ui/typography";
-import ParticipantDashboard from "./ParticipantDashboard.jsx"; // Assuming this is in the same folder
-
-function VendorDashboard() {
-  return (
-    <Card className="p-6 space-y-4">
-      <Heading size="lg">Vendor Dashboard</Heading>
-      <Text>Manage your products and view sales stats.</Text>
-      <div className="flex gap-3">
-        <Button variant="default">Add New Product</Button>
-        <Button variant="outline">View Sales Report</Button>
-      </div>
-    </Card>
-  );
-}
-
-function OrganizerDashboard() {
-  return (
-    <Card className="p-6 space-y-4">
-      <Heading size="lg">Organizer Dashboard</Heading>
-      <Text>Create and manage contests or events.</Text>
-      <div className="flex gap-3">
-        <Button variant="default">Create Contest</Button>
-        <Button variant="outline">Manage Events</Button>
-      </div>
-    </Card>
-  );
-}
-
+import { Flame } from "lucide-react";
+import ParticipantDashboard from "./ParticipantDashboard.jsx";
+import OrganizerDashboard from "./OrganizerDashboard.jsx";
+import VendorDashboard from "./VendorDashboard.jsx";
+import ParticipantOrgDashboard from "./ParticipantOrgDashboard.jsx";
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-  const token = localStorage.getItem("token");
-  const userData = localStorage.getItem("user");
+    const token = localStorage.getItem("token");
 
-  if (token && userData) {
-    try {
-      setUser(JSON.parse(userData));
-    } catch (err) {
-      console.error("Error parsing user data", err);
+    if (token) {
+      try {
+        const payloadBase64 = token.split(".")[1];
+        const decodedPayload = JSON.parse(atob(payloadBase64));
+        setUser(decodedPayload);
+      } catch (err) {
+        console.error("Failed to decode token", err);
+      }
     }
-  }
 
-  setLoading(false);
-}, []);
-
+    setLoading(false);
+  }, []);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <Text size="lg">Loading dashboard...</Text>
+      <div className="flex items-center justify-center h-screen text-white text-xl font-semibold">
+        Loading dashboard...
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <Text size="lg">Please log in to access the dashboard.</Text>
+      <div className="flex items-center justify-center h-screen text-white text-xl font-semibold">
+        Please log in to access the dashboard.
       </div>
     );
   }
 
   return (
-    <ScrollArea className="max-w-5xl mx-auto p-8">
-      <div className="flex items-center justify-between mb-6">
-        <Heading size="2xl">
-          Welcome, <span className="text-primary">{user.name}</span>
-        </Heading>
-        <Badge variant="secondary">{user.role.replace("_", " ").toUpperCase()}</Badge>
-      </div>
+    <div className="min-h-screen w-full bg-gradient-to-br from-black via-zinc-900 to-gray-800 text-white px-6 py-10">
+      <ScrollArea className="max-w-7xl mx-auto">
+        <div className="flex items-center justify-between mb-10">
+          <div className="flex items-center gap-3">
+            <Flame className="w-8 h-8 text-pink-500 animate-pulse" />
+            <h1 className="text-3xl md:text-4xl font-bold text-white">
+              Welcome, <span className="text-pink-500">{user.username}</span>
+            </h1>
+          </div>
+          <Badge variant="secondary" className="bg-white/10 border border-white/20 text-white px-3 py-1 rounded-md">
+            {user.role.replace("_", " ").toUpperCase()}
+          </Badge>
+        </div>
 
-      <Tabs defaultValue={user.role} className="space-y-6">
+        <Tabs defaultValue={user.role} className="space-y-6">
+          <TabsContent value="vendor">
+            {user.role === "vendor" ? <VendorDashboard /> : <p>You do not have access.</p>}
+          </TabsContent>
 
-        <TabsContent value="vendor">
-          {user.role === "vendor" ? <VendorDashboard /> : <Text>You do not have access.</Text>}
-        </TabsContent>
+          <TabsContent value="organizer">
+            {user.role === "organizer" ? <OrganizerDashboard /> : <p>You do not have access.</p>}
+          </TabsContent>
 
-        <TabsContent value="organizer">
-          {user.role === "organizer" ? <OrganizerDashboard /> : <Text>You do not have access.</Text>}
-        </TabsContent>
+          <TabsContent value="participant_organization">
+            {user.role === "participant_organization" ? <ParticipantOrgDashboard /> : <p>You do not have access.</p>}
+          </TabsContent>
 
-        <TabsContent value="participant_organization">
-          {user.role === "participant_organization" ? <ParticipantOrgDashboard /> : <Text>You do not have access.</Text>}
-        </TabsContent>
-
-        <TabsContent value="participant">
-          {user.role === "participant" ? <ParticipantDashboard /> : <Text>You do not have access.</Text>}
-        </TabsContent>
-      </Tabs>
-    </ScrollArea>
+          <TabsContent value="participant">
+            {user.role === "participant" ? <ParticipantDashboard /> : <p>You do not have access.</p>}
+          </TabsContent>
+        </Tabs>
+      </ScrollArea>
+    </div>
   );
 }

@@ -7,6 +7,8 @@ import Contest from "../pages/CreateContest";
 import Leaderboard from "../pages/Leaderboard";
 import AddProblem from "@/pages/AddProblem";
 import ContestPage from "@/pages/ContestPage";
+import Subscription from "../pages/Subscription";
+import NotFound from "../pages/NotFound";
 
 export default function AppRoutes() {
   return (
@@ -20,6 +22,8 @@ export default function AppRoutes() {
         <Route path="/add-problem/:contestId" element={<AddProblem />} />
         <Route path="/contests/:contestid" element={<ContestPage />} />
         <Route path="/leaderboard/:contestid" element={<Leaderboard />} />
+        <Route path="/subscribe" element={<Subscription />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>
   );
